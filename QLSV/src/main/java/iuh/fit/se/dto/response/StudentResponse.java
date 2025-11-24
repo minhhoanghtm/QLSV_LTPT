@@ -1,5 +1,6 @@
 package iuh.fit.se.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import iuh.fit.se.model.Gender;
 import iuh.fit.se.model.Student;
@@ -19,7 +20,10 @@ public class StudentResponse implements Serializable {
     private String studentCode;
     private String fullName;
     private Gender gender;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate dob;
+
     private String email;
     private String className;
     private Long classId;

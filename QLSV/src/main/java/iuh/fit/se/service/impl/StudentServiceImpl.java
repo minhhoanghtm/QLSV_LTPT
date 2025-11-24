@@ -2,6 +2,7 @@ package iuh.fit.se.service.impl;
 
 import iuh.fit.se.dto.request.StudentRequest;
 import iuh.fit.se.dto.response.StudentDashboardResponse;
+import iuh.fit.se.dto.response.StudentResponse;
 import iuh.fit.se.dto.response.StudentResponseDTO;
 import iuh.fit.se.exception.ResourceNotFoundException;
 import iuh.fit.se.model.Role;
@@ -15,6 +16,7 @@ import iuh.fit.se.service.StudentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -30,6 +32,7 @@ public class StudentServiceImpl implements StudentService {
     private final FacultyRepository facultyRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final SimpMessagingTemplate messagingTemplate;
 
     @Override
     @Cacheable(value = "students:all")
@@ -92,7 +95,34 @@ public class StudentServiceImpl implements StudentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Khoa không tồn tại")));
 
         Student updated = studentRepository.save(student);
-        return mapToDTO(updated);
+        StudentResponseDTO dto = mapToDTO(updated);
+
+        // 🔥 GỬI WEBSOCKET MESSAGE ĐẾN TẤT CẢ CLIENT ĐANG SUBSCRIBE
+        try {
+            // Convert Student entity to StudentResponse for WebSocket broadcast
+            StudentResponse wsResponse = new StudentResponse();
+            wsResponse.setId(updated.getId());
+            wsResponse.setStudentCode(updated.getStudentCode());
+            wsResponse.setFullName(updated.getFullName());
+            wsResponse.setGender(updated.getGender()); // Gender enum
+            wsResponse.setDob(updated.getDob()); // LocalDate
+            wsResponse.setEmail(updated.getEmail());
+            wsResponse.setClassId(updated.getStudentClass() != null ? updated.getStudentClass().getId() : null);
+            wsResponse.setClassName(updated.getStudentClass() != null ? updated.getStudentClass().getName() : null);
+            wsResponse.setFacultyId(updated.getFaculty() != null ? updated.getFaculty().getId() : null);
+            wsResponse.setFacultyName(updated.getFaculty() != null ? updated.getFaculty().getName() : null);
+
+            messagingTemplate.convertAndSend("/topic/students/updates", wsResponse);
+            System.out.println("📡 [WEBSOCKET-BROADCAST] Đã gửi sự kiện cập nhật sinh viên");
+            System.out.println("   ├─ Topic: /topic/students/updates");
+            System.out.println("   ├─ Student Code: " + wsResponse.getStudentCode());
+            System.out.println("   └─ Full Name: " + wsResponse.getFullName());
+        } catch (Exception e) {
+            System.err.println("❌ [WEBSOCKET-BROADCAST] Lỗi khi gửi WebSocket message: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        return dto;
     }
 
     @Override

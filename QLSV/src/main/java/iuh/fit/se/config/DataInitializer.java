@@ -37,7 +37,7 @@ public class DataInitializer implements CommandLineRunner {
                 System.out.println("==================================================");
                 System.out.println("✓ Tài khoản admin đã được tạo tự động!");
                 System.out.println("  Username: admin");
-                System.out.println("  Password: admin");
+                System.out.println("  Password: 123456");
                 System.out.println("  Vui lòng đổi mật khẩu sau khi đăng nhập lần đầu!");
                 System.out.println("==================================================");
             } else {

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.springframework.messaging.converter.MappingJackson2MessageConverter;
 import org.springframework.messaging.simp.stomp.*;
+import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
 import org.springframework.web.socket.sockjs.client.SockJsClient;
@@ -45,11 +46,24 @@ public class WebSocketClient {
     }
 
     /**
-     * Kết nối đến WebSocket server
+     * Kết nối đến WebSocket server với JWT token
      */
     public void connect(Runnable onConnectCallback) {
         try {
-            stompClient.connectAsync(WS_URL, new StompSessionHandlerAdapter() {
+            // 🔥 Tạo WebSocketHttpHeaders và StompHeaders với JWT token
+            WebSocketHttpHeaders webSocketHttpHeaders = new WebSocketHttpHeaders();
+            StompHeaders connectHeaders = new StompHeaders();
+
+            String jwtToken = ApiClient.getJwtToken();
+            if (jwtToken != null && !jwtToken.isEmpty()) {
+                // Thêm JWT token vào WebSocket HTTP headers
+                webSocketHttpHeaders.add("Authorization", "Bearer " + jwtToken);
+                System.out.println("🔑 [WEBSOCKET] Đang kết nối với JWT token...");
+            } else {
+                System.out.println("⚠️ [WEBSOCKET] Cảnh báo: Không có JWT token, kết nối có thể thất bại!");
+            }
+
+            stompClient.connectAsync(WS_URL, webSocketHttpHeaders, connectHeaders, new StompSessionHandlerAdapter() {
                 @Override
                 public void afterConnected(StompSession session, StompHeaders connectedHeaders) {
                     stompSession = session;
